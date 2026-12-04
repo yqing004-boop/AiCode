@@ -21,6 +21,11 @@ FORK_DATE = "2026-12-05"
 PKG_RE = re.compile(r"com\.aicode(?!x)")
 
 SKIP_DIRS = {".git", "build", ".gradle", ".idea", "node_modules", ".kotlin"}
+
+# GITHUB_TOKEN 没有 workflows 权限，改 workflow 文件会导致 push 被拒；
+# 这些文件由人工/MCP 单独处理。
+SKIP_PREFIXES = (".github/workflows/",)
+
 TEXT_EXTS = {
     ".kt", ".java", ".xml", ".kts", ".pro", ".aidl", ".json", ".txt", ".md",
     ".yml", ".yaml", ".properties", ".toml", ".sh", ".gradle", ".cfg", ".ini",
@@ -33,6 +38,11 @@ def replace_in_files() -> int:
     changed = 0
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        rel_dir = Path(dirpath).relative_to(ROOT).as_posix()
+        rel_dir = "" if rel_dir == "." else rel_dir + "/"
+        if any(rel_dir.startswith(pref) for pref in SKIP_PREFIXES):
+            dirnames[:] = []
+            continue
         for name in filenames:
             p = Path(dirpath) / name
             if p.suffix.lower() not in TEXT_EXTS:
