@@ -29,7 +29,7 @@ AI 局部修改文件时兼容 Linux 常用的 LF 与 Windows 常用的 CRLF 换
 
 ## 从系统文件选择器访问
 
-在支持系统文件选择器的应用中选择 AiCode，可以访问 `projects`（本地项目）和 `aicode`（AI 配置）两个目录。AiCode 顶层只用于展示入口，不能在此新建或删除；进入子目录后可按授权读写文件。指向共享范围外的符号链接不会展示，也不能通过它访问其它内部文件。
+在支持系统文件选择器的应用中选择 Ai Lite，可以访问 `projects`（本地项目）和 `aicode`（AI 配置）两个目录。Ai Lite 顶层只用于展示入口，不能在此新建或删除；进入子目录后可按授权读写文件。指向共享范围外的符号链接不会展示，也不能通过它访问其它内部文件。
 
 ## 图片与安装包
 
@@ -127,10 +127,10 @@ AI 工具或终端可能同时在改同一个文件，而保存会直接用编�
 - `projects/`：工作区项目。通过「添加外部工作区」加进来的外部工作区不在这里，它们在你自行选择的设备目录下。
 - `aicode/`：对应容器内的 `~/.aicode`，里面有 `skills/`（技能）、`docs/`（文档）、`mcp.json`（MCP 配置）等。
 
-以 MT 管理器为例的挂载步骤：打开 MT 管理器 → 点左上角菜单（三横线）→ 侧边栏右上角的三个点 → 「添加本地存储」→ 系统文件选择器打开后点左上角三个点、选「AiCode」→ 点底部「使用此文件夹」。
+以 MT 管理器为例的挂载步骤：打开 MT 管理器 → 点左上角菜单（三横线）→ 侧边栏右上角的三个点 → 「添加本地存储」→ 系统文件选择器打开后点左上角三个点、选「Ai Lite」→ 点底部「使用此文件夹」。
 
 **内置终端**：切到终端页，`cd ~/.aicode` 直接查看，用 `vi` 或 `cat` 查看编辑。
 
 **交由 AI 处理**：AI 运行在容器里，你可以说“把 `~/.aicode/mcp.json` 打印出来查看”或“在 `~/.aicode/skills/` 下写一个新技能”。
 
-**Root 设备**：直接进 `/data/data/com.aicode/files/`（部分系统等价路径是 `/data/user/0/com.aicode/files/`）。其中 `projects/` 是工作区根，`aicode/` 对应 `~/.aicode`，`rootfs/` 是容器系统。注意 debug 构建的包名是 `com.aicode.debug`，两者私有目录完全隔离。
+**Root 设备**：直接进 `/data/data/com.ailite.app/files/`（部分系统等价路径是 `/data/user/0/com.ailite.app/files/`）。其中 `projects/` 是工作区根，`aicode/` 对应 `~/.aicode`，`rootfs/` 是容器系统。注意 debug 构建的包名是 `com.ailite.app.debug`，两者私有目录完全隔离。

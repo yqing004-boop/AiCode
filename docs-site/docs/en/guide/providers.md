@@ -1,6 +1,6 @@
 # AI Vendors & Models
 
-AiCode does not provide models itself — you need to connect at least one model service before you can start chatting. This page covers how to set it up.
+Ai Lite does not provide models itself — you need to connect at least one model service before you can start chatting. This page covers how to set it up.
 
 The entry point is "Settings → AI Vendors".
 
@@ -81,7 +81,7 @@ The "Options" in the edit page lets you switch to a vendor's newer protocol:
 
 Keep them off by default. Enable only when you've confirmed the official direct service or relay you're using supports the corresponding new protocol.
 
-When OpenAI's Responses API is enabled, an additional **Responses WebSocket** option is available. It reuses one connection for a single Agent run and sends only new input on follow-up tool turns, which is intended for long tool-heavy runs. It is off by default and requires an upstream that supports Responses WebSocket. If continuation state is lost, AiCode rebuilds the request from local conversation history. An unexpected disconnect after a request is sent is reported without automatically replaying that turn.
+When OpenAI's Responses API is enabled, an additional **Responses WebSocket** option is available. It reuses one connection for a single Agent run and sends only new input on follow-up tool turns, which is intended for long tool-heavy runs. It is off by default and requires an upstream that supports Responses WebSocket. If continuation state is lost, Ai Lite rebuilds the request from local conversation history. An unexpected disconnect after a request is sent is reported without automatically replaying that turn.
 
 ## Other Options
 
