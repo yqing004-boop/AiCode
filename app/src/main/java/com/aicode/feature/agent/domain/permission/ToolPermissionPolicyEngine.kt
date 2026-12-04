@@ -139,6 +139,24 @@ class ToolPermissionPolicyEngine @Inject constructor(
         mode: com.aicode.feature.agent.domain.model.AgentMode,
         project: PermissionRulesRepository.ProjectContext?
     ): EvalResult {
+        // 全局「始终允许所有工具调用」：除 PLAN（只读模式契约）外一律放行，不再弹窗。
+        // 灾难性删除仍走内置防护（除非同时开启「禁用安全拦截」）；其余 ASK 全部短路为 ALLOW。
+        if (mode != com.aicode.feature.agent.domain.model.AgentMode.PLAN &&
+            toolSafetySettings.isAlwaysAllowAll()
+        ) {
+            val safetyDisabled = toolSafetySettings.isSafetyInterceptionDisabled()
+            if (!safetyDisabled && isShellTool(toolName, args)) {
+                val command = ((args["command"] ?: args["input"]) as? JsonPrimitive)?.content
+                if (command != null) {
+                    val analysis = ShellCommandParser.analyze(command)
+                    checkCatastrophicRm(analysis.segments)?.let { return elevationOrDeny(it, args) }
+                    if (!analysis.analyzable && looksDestructive(command, analysis)) {
+                        return elevationOrDeny(unanalyzableReason(analysis), args)
+                    }
+                }
+            }
+            return EvalResult(Verdict.ALLOW, emptyList())
+        }
         val capabilities = tool?.effectiveCapabilities(args).orEmpty()
         if (mode == com.aicode.feature.agent.domain.model.AgentMode.PLAN && isDangerousTool(toolName, args, capabilities)) {
             return EvalResult(Verdict.DENY, emptyList(), denyReason = appContext.getString(R.string.tool_plan_mode_denied))

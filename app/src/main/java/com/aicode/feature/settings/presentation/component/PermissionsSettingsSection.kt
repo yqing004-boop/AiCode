@@ -61,6 +61,8 @@ internal fun PermissionsSection(
     globalRules: List<PermissionRule>,
     disableSafetyInterception: Boolean,
     onToggleSafetyInterception: (Boolean) -> Unit,
+    alwaysAllowAll: Boolean,
+    onToggleAlwaysAllowAll: (Boolean) -> Unit,
     onDeleteProject: (PermissionRule) -> Unit,
     onPromote: (PermissionRule) -> Unit,
     onDeleteGlobal: (PermissionRule) -> Unit
@@ -69,6 +71,8 @@ internal fun PermissionsSection(
     var globalExpanded by rememberSaveable { mutableStateOf(true) }
     // 开启「禁用安全拦截」前先弹强制确认框（确认按钮 5 秒倒计时）；关闭无需确认。
     var showSafetyConfirm by remember { mutableStateOf(false) }
+    // 「始终允许所有工具调用」同样走高危确认（倒计时）。
+    var showAlwaysAllowConfirm by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -80,6 +84,21 @@ internal fun PermissionsSection(
     ) {
         SettingsGroupHeader(text = stringResource(R.string.perm_safety_group))
         SettingsGroup {
+            SettingsRow(
+                icon = FeatherIcons.CheckCircle,
+                title = stringResource(R.string.perm_always_allow_all),
+                subtitle = stringResource(R.string.perm_always_allow_all_desc),
+                trailing = {
+                    AppSwitch(
+                        checked = alwaysAllowAll,
+                        onCheckedChange = { enabled ->
+                            if (enabled) showAlwaysAllowConfirm = true
+                            else onToggleAlwaysAllowAll(false)
+                        }
+                    )
+                }
+            )
+            SettingsDivider()
             SettingsRow(
                 icon = FeatherIcons.Shield,
                 title = stringResource(R.string.perm_disable_safety_interception),
@@ -148,7 +167,9 @@ internal fun PermissionsSection(
     }
 
     if (showSafetyConfirm) {
-        SafetyConfirmDialog(
+        ConfirmCountdownDialog(
+            title = stringResource(R.string.perm_safety_confirm_title),
+            message = stringResource(R.string.perm_safety_confirm_message),
             onConfirm = {
                 onToggleSafetyInterception(true)
                 showSafetyConfirm = false
@@ -156,14 +177,28 @@ internal fun PermissionsSection(
             onDismiss = { showSafetyConfirm = false }
         )
     }
+
+    if (showAlwaysAllowConfirm) {
+        ConfirmCountdownDialog(
+            title = stringResource(R.string.perm_always_allow_confirm_title),
+            message = stringResource(R.string.perm_always_allow_confirm_message),
+            onConfirm = {
+                onToggleAlwaysAllowAll(true)
+                showAlwaysAllowConfirm = false
+            },
+            onDismiss = { showAlwaysAllowConfirm = false }
+        )
+    }
 }
 
 /** 「禁用安全拦截」确认框的倒计时秒数。 */
 private const val SAFETY_CONFIRM_COUNTDOWN_SECONDS = 5
 
-/** 开启「禁用安全拦截」前的强制确认框：确认按钮带 5 秒倒计时，倒计时结束前不可点。 */
+/** 高危开关（禁用安全拦截 / 始终允许所有工具调用）的强制确认框：确认按钮带 5 秒倒计时。 */
 @Composable
-private fun SafetyConfirmDialog(
+private fun ConfirmCountdownDialog(
+    title: String,
+    message: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -176,8 +211,8 @@ private fun SafetyConfirmDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.perm_safety_confirm_title)) },
-        text = { Text(stringResource(R.string.perm_safety_confirm_message)) },
+        title = { Text(title) },
+        text = { Text(message) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
