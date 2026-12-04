@@ -1696,6 +1696,10 @@
     <string name="perm_deny">禁止</string>
     <string name="perm_promote_to_global">提升为全局</string>
     <string name="perm_safety_group">安全防护</string>
+    <string name="perm_always_allow_all">始终允许所有工具调用</string>
+    <string name="perm_always_allow_all_desc">开启后不再逐次弹窗确认；计划模式仍只读，灾难性删除仍会拦截</string>
+    <string name="perm_always_allow_confirm_title">确认始终允许所有工具调用？</string>
+    <string name="perm_always_allow_confirm_message">开启后 AI 执行命令、写文件、调用外部工具都不再向你确认。计划模式（PLAN）仍保持只读，灾难性删除（rm -rf / 等）仍会拦截，除非同时禁用安全拦截。</string>
     <string name="perm_disable_safety_interception">禁用安全拦截</string>
     <string name="perm_disable_safety_interception_desc">开启后 AUTO 模式下不再拦截灾难性删除，Shizuku 也不再逐次确认</string>
     <string name="perm_safety_confirm_title">确认禁用安全拦截？</string>

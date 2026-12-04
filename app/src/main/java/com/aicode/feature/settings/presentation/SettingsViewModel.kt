@@ -747,6 +747,10 @@ class SettingsViewModel @Inject constructor(
     private val _disableSafetyInterception = MutableStateFlow(false)
     val disableSafetyInterception: StateFlow<Boolean> = _disableSafetyInterception.asStateFlow()
 
+    /** 全局「始终允许所有工具调用」；开启后不再逐次弹窗。 */
+    private val _alwaysAllowAll = MutableStateFlow(false)
+    val alwaysAllowAll: StateFlow<Boolean> = _alwaysAllowAll.asStateFlow()
+
     private val _activeProfileId = MutableStateFlow(ContainerProfile.BUILTIN_ID)
     val activeProfileId: StateFlow<String> = _activeProfileId.asStateFlow()
 
@@ -1238,6 +1242,9 @@ class SettingsViewModel @Inject constructor(
             launch {
                 toolSafetySettingsRepository.disableSafetyInterceptionFlow.collectLatest {
                     _disableSafetyInterception.value = it
+                }
+                toolSafetySettingsRepository.alwaysAllowAllFlow.collectLatest {
+                    _alwaysAllowAll.value = it
                 }
             }
 
@@ -3534,6 +3541,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setDisableSafetyInterception(disabled: Boolean) {
         viewModelScope.launch { toolSafetySettingsRepository.setDisableSafetyInterception(disabled) }
+    }
+
+    fun setAlwaysAllowAll(enabled: Boolean) {
+        viewModelScope.launch { toolSafetySettingsRepository.setAlwaysAllowAll(enabled) }
     }
 }
 
