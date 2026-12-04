@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-本仓库的 AI 协作规则（Claude Code、AiCode 等 AI 编程助手均读取本文件），优先级高于默认通用规则。
+本仓库的 AI 协作规则（Claude Code、Ai Lite 等 AI 编程助手均读取本文件），优先级高于默认通用规则。
 
 ## 基本约定
 

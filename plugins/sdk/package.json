@@ -1,7 +1,7 @@
 {
   "name": "@jieapi/plugin-sdk",
   "version": "0.2.0",
-  "description": "TypeScript SDK for building AiCode plugins",
+  "description": "TypeScript SDK for building Ai Lite plugins",
   "license": "MIT",
   "type": "commonjs",
   "main": "dist/index.js",
@@ -34,12 +34,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jieapi/AiCode.git",
+    "url": "git+https://github.com/jieapi/Ai Lite.git",
     "directory": "plugins/sdk"
   },
-  "homepage": "https://github.com/jieapi/AiCode/tree/main/plugins/sdk",
+  "homepage": "https://github.com/jieapi/Ai Lite/tree/main/plugins/sdk",
   "bugs": {
-    "url": "https://github.com/jieapi/AiCode/issues"
+    "url": "https://github.com/jieapi/Ai Lite/issues"
   },
   "publishConfig": {
     "access": "public"

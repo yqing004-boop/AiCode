@@ -1,3 +1,20 @@
+Ai Lite
+Copyright (C) 2026 Ai Lite contributors
+
+This is a modified version of AiCode (https://github.com/jieapi/AiCode), modified on 2026-12-05.
+Original work Copyright (C) 2026 AiCode contributors.
+Not affiliated with or endorsed by the original author.
+
+------------------------------------------------------------------------
+MODIFICATION NOTICE (GNU GPL v3 section 5(a))
+------------------------------------------------------------------------
+This version differs from the original AiCode as follows:
+  - application id and Java package renamed to com.ailite.app
+  - application name changed to "Ai Lite"
+  - built-in prompts revised (no use-case gatekeeping, local safety kept)
+  - new global "always allow all tool calls" permission switch
+
+========================================================================
 AiCode
 Copyright (C) 2026 AiCode contributors
 

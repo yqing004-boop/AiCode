@@ -1,6 +1,6 @@
 # 插件三轴解耦架构与传输/清理设计
 
-> 本文档定义 AiCode 插件系统的下一代扩展架构：将 **执行后端（Execution Backend）**、**Agent 工作流（Agent Workflow）** 与 **会话源（Session Source）** 彻底拆分为三条正交能力轴，支持任意组合，并配套 **工作区双模式发现** 与 **二进制高速传输通道**，同时明确需要移除的旧版耦合 API。
+> 本文档定义 Ai Lite 插件系统的下一代扩展架构：将 **执行后端（Execution Backend）**、**Agent 工作流（Agent Workflow）** 与 **会话源（Session Source）** 彻底拆分为三条正交能力轴，支持任意组合，并配套 **工作区双模式发现** 与 **二进制高速传输通道**，同时明确需要移除的旧版耦合 API。
 
 ---
 
@@ -14,7 +14,7 @@
 2. **工作区发现假定单一父目录**
    - `WorkspaceRepository`（`app/src/main/java/com/aicode/feature/workspace/data/repository/WorkspaceRepository.kt`）固定扫描本地 `filesDir/projects` 或远程 `remoteWorkspacePath` 子目录，无法原生承接分散在不同目录/主机上的外部工作区。
 3. **远程 Agent 靠 OpenAI Gateway 与分叉运行器绕行**
-   - `PluginRemoteRunManager` 通过伪装成 OpenAI Provider 加自定义头（`X-AiCode-Session-Id` / `X-AiCode-Subscribe-Only` / `X-AiCode-Operation-Id`）驱动远端执行，遇工具调用直接报错 `REMOTE_TOOL_CALLS_NOT_SUPPORTED`，工具进度再另走 `PluginSessionEventBus` 拼补丁。
+   - `PluginRemoteRunManager` 通过伪装成 OpenAI Provider 加自定义头（`X-Ai Lite-Session-Id` / `X-Ai Lite-Subscribe-Only` / `X-Ai Lite-Operation-Id`）驱动远端执行，遇工具调用直接报错 `REMOTE_TOOL_CALLS_NOT_SUPPORTED`，工具进度再另走 `PluginSessionEventBus` 拼补丁。
    - `AIAgentViewModel` 中存在 `session.executionMode == "remote"` 分叉与硬编码事件名 `ds-harness.session`，并绕开了 `AgentRunManager`（丢失进程级托管、排队、通知、Goal 循环、Room 持久化等通用能力）。
 4. **会话注册仅支持全量覆盖，且生命周期缺失**
    - `host.sessionSource.setSessions`（`PluginSessionHostService` / `PluginSessionRegistry`）每次只能全量替换列表，不支持增量新增/更新/删除，也缺乏删除、重命名、置顶等生命周期 handler。

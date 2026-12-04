@@ -104,7 +104,7 @@
   },
   {
     "id": "aicode",
-    "name": "AiCode",
+    "name": "Ai Lite",
     "type": "OPENAI",
     "baseUrl": "https://ai.murk.top/v1",
     "isRecommended": true,
