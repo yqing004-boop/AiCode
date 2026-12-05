@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.launch
 
 /**
  * Droidspaces 容器执行后端（真内核级：namespace + pivot_root + 独立 init）。
