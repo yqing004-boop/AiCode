@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channelFlow
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -151,25 +153,26 @@ class DroidspacesEngine @Inject constructor(
 
     // ── CommandEngine ──────────────────────────────────────────────────
 
-    override fun runCommandStream(
+        override fun runCommandStream(
         command: String,
         projectPath: String?,
         timeoutMs: Long
-    ): Flow<CommandEvent> = flow {
+    ): Flow<CommandEvent> = channelFlow {
         val container = settings.droidspacesContainer()
         if (container.isBlank()) {
-            emit(CommandEvent.Line("未选择 Droidspaces 容器：需要先在 设置 → 外部容器 里选择"))
-            emit(CommandEvent.Exit(1))
-            return@flow
+            send(CommandEvent.Line("未选择 Droidspaces 容器：需要先在 设置 → 外部容器 里选择"))
+            send(CommandEvent.Exit(1))
+            return@channelFlow
         }
         if (!isBinaryPresent()) {
-            emit(CommandEvent.Line("未检测到 Droidspaces：$BIN 不存在"))
-            emit(CommandEvent.Exit(1))
-            return@flow
+            send(CommandEvent.Line("未检测到 Droidspaces：$BIN 不存在"))
+            send(CommandEvent.Exit(1))
+            return@channelFlow
         }
 
         val full = buildCommand(command, projectPath)
         val argv = listOf("su", "-c", "$BIN -n ${shellQuote(container)} run ${shellQuote(full)}")
+        FileLogger.d(TAG, "执行: su -c \"$BIN -n $container run <cmd>\"")
 
         val process = try {
             ProcessBuilder(argv)
@@ -178,32 +181,32 @@ class DroidspacesEngine @Inject constructor(
                 .start()
         } catch (e: Exception) {
             FileLogger.e(TAG, "启动 droidspaces 失败: ${e.message}", e)
-            emit(CommandEvent.Line("启动失败：${e.message}"))
-            emit(CommandEvent.Exit(null))
-            return@flow
+            send(CommandEvent.Line("启动失败：${e.message}"))
+            send(CommandEvent.Exit(null))
+            return@channelFlow
         }
 
-        val exitCode = try {
-            withTimeout(timeoutMs) {
+        // 阻塞读放独立协程：channelFlow + trySend 才能在超时后真正中断读线程
+        val reader = launch(Dispatchers.IO) {
+            runCatching {
                 process.inputStream.bufferedReader().useLines { lines ->
-                    lines.forEach { emit(CommandEvent.Line(it)) }
-                }
-                process.waitFor(KILL_GRACE_MS, TimeUnit.MILLISECONDS)
-                if (process.isAlive) {
-                    process.destroyForcibly()
-                    null
-                } else {
-                    process.exitValue()
+                    lines.forEach { trySend(CommandEvent.Line(it)) }
                 }
             }
-        } catch (e: TimeoutCancellationException) {
-            process.destroyForcibly()
-            emit(CommandEvent.Line("命令超时（${timeoutMs / 1000}s），已终止"))
-            null
         }
 
-        emit(CommandEvent.Exit(exitCode))
+        val finished = withTimeoutOrNull(timeoutMs) { reader.join() }
+        val exitCode: Int? = if (finished == null) {
+            process.destroyForcibly()
+            reader.cancel()
+            send(CommandEvent.Line("命令超时（${timeoutMs / 1000}s），已终止"))
+            null
+        } else {
+            if (process.waitFor(KILL_GRACE_MS, TimeUnit.MILLISECONDS)) process.exitValue() else null
+        }
+        send(CommandEvent.Exit(exitCode))
     }.flowOn(Dispatchers.IO)
+.flowOn(Dispatchers.IO)
 
     override suspend fun runCommandSync(
         command: String,

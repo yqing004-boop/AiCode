@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channelFlow
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 
 /**
@@ -127,28 +129,23 @@ class ChrootEngine @Inject constructor(
 
     // ── CommandEngine ──────────────────────────────────────────────────
 
-    override fun runCommandStream(
+        override fun runCommandStream(
         command: String,
         projectPath: String?,
         timeoutMs: Long
-    ): Flow<CommandEvent> = flow {
+    ): Flow<CommandEvent> = channelFlow {
         val rootfs = settings.chrootRootfs()
         if (!isRootfsReady(rootfs)) {
-            emit(CommandEvent.Line("chroot rootfs 未就绪：请在 设置 → 外部容器 中指定已解压的发行版根目录"))
-            emit(CommandEvent.Exit(1))
-            return@flow
+            send(CommandEvent.Line("chroot rootfs 未就绪：请在 设置 → 外部容器 中指定已解压的发行版根目录"))
+            send(CommandEvent.Exit(1))
+            return@channelFlow
         }
 
         val script = runnerScript
         if (!script.exists()) writeRunner()
 
-        val encoded = Base64.encodeToString(
-            command.toByteArray(Charsets.UTF_8),
-            Base64.NO_WRAP
-        )
+        val encoded = Base64.encodeToString(command.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val workspace = projectPath.orEmpty()
-
-        // unshare -m 提供私有 mount namespace：所有 bind 随进程退出自动消失
         val shellCmd = buildString {
             append("unshare -m /system/bin/sh ")
             append(shellQuote(script.absolutePath)).append(' ')
@@ -164,32 +161,31 @@ class ChrootEngine @Inject constructor(
                 .start()
         } catch (e: Exception) {
             FileLogger.e(TAG, "启动 chroot 失败: ${e.message}", e)
-            emit(CommandEvent.Line("启动失败：${e.message}"))
-            emit(CommandEvent.Exit(null))
-            return@flow
+            send(CommandEvent.Line("启动失败：${e.message}"))
+            send(CommandEvent.Exit(null))
+            return@channelFlow
         }
 
-        val exitCode = try {
-            withTimeout(timeoutMs) {
+        val reader = launch(Dispatchers.IO) {
+            runCatching {
                 process.inputStream.bufferedReader().useLines { lines ->
-                    lines.forEach { emit(CommandEvent.Line(it)) }
-                }
-                process.waitFor(KILL_GRACE_MS, TimeUnit.MILLISECONDS)
-                if (process.isAlive) {
-                    process.destroyForcibly()
-                    null
-                } else {
-                    process.exitValue()
+                    lines.forEach { trySend(CommandEvent.Line(it)) }
                 }
             }
-        } catch (e: TimeoutCancellationException) {
-            process.destroyForcibly()
-            emit(CommandEvent.Line("命令超时（${timeoutMs / 1000}s），已终止"))
-            null
         }
 
-        emit(CommandEvent.Exit(exitCode))
+        val finished = withTimeoutOrNull(timeoutMs) { reader.join() }
+        val exitCode: Int? = if (finished == null) {
+            process.destroyForcibly()
+            reader.cancel()
+            send(CommandEvent.Line("命令超时（${timeoutMs / 1000}s），已终止"))
+            null
+        } else {
+            if (process.waitFor(KILL_GRACE_MS, TimeUnit.MILLISECONDS)) process.exitValue() else null
+        }
+        send(CommandEvent.Exit(exitCode))
     }.flowOn(Dispatchers.IO)
+.flowOn(Dispatchers.IO)
 
     override suspend fun runCommandSync(
         command: String,
