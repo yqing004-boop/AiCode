@@ -157,6 +157,8 @@ class BuiltinRemoteSshBackend @Inject constructor(
 class ExecutionBackendRegistry @Inject constructor(
     private val localProotBackend: BuiltinLocalProotBackend,
     private val remoteSshBackend: BuiltinRemoteSshBackend,
+    private val droidspacesBackend: DroidspacesBackend,
+    private val chrootBackend: ChrootBackend,
     internal val browserWorkspaceState: BrowserWorkspaceState = BrowserWorkspaceState()
 ) {
     private val lock = browserWorkspaceState.lock
@@ -164,6 +166,8 @@ class ExecutionBackendRegistry @Inject constructor(
     private val registered = LinkedHashMap<String, ExecutionBackend>().apply {
         put(localProotBackend.id, localProotBackend)
         put(remoteSshBackend.id, remoteSshBackend)
+        put(droidspacesBackend.id, droidspacesBackend)
+        put(chrootBackend.id, chrootBackend)
     }
 
     private val _backends = MutableStateFlow(registered.values.toList())
@@ -190,6 +194,8 @@ class ExecutionBackendRegistry @Inject constructor(
         val base = when (backendId) {
             BUILTIN_LOCAL_PROOT_ID -> localProotBackend
             BUILTIN_REMOTE_SSH_ID -> remoteSshBackend
+            BUILTIN_DROIDSPACES_ID -> droidspacesBackend
+            BUILTIN_CHROOT_ID -> chrootBackend
             else -> return@synchronized
         }
         val instanceId = "$backendId:$identity"
@@ -223,7 +229,9 @@ class ExecutionBackendRegistry @Inject constructor(
     fun register(backend: ExecutionBackend) = synchronized(lock) {
         if (backend.id in BUILTIN_IDS &&
             backend !== localProotBackend &&
-            backend !== remoteSshBackend
+            backend !== remoteSshBackend &&
+            backend !== droidspacesBackend &&
+            backend !== chrootBackend
         ) {
             return@synchronized
         }
@@ -294,7 +302,19 @@ class ExecutionBackendRegistry @Inject constructor(
     companion object {
         const val BUILTIN_LOCAL_PROOT_ID = "builtin:local-proot"
         const val BUILTIN_REMOTE_SSH_ID = "builtin:remote-ssh"
-        private val BUILTIN_IDS = setOf(BUILTIN_LOCAL_PROOT_ID, BUILTIN_REMOTE_SSH_ID)
+
+        /** Droidspaces 真内核容器（外部运行时，需用户安装其 APK + root）。 */
+        const val BUILTIN_DROIDSPACES_ID = "builtin:droidspaces"
+
+        /** chroot 真根容器（root + unshare/mount，本应用自行拼装）。 */
+        const val BUILTIN_CHROOT_ID = "builtin:chroot"
+
+        private val BUILTIN_IDS = setOf(
+            BUILTIN_LOCAL_PROOT_ID,
+            BUILTIN_REMOTE_SSH_ID,
+            BUILTIN_DROIDSPACES_ID,
+            BUILTIN_CHROOT_ID
+        )
     }
 }
 

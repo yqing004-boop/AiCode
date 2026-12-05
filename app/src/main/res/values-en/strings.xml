@@ -143,6 +143,7 @@
     <string name="settings_mcp">MCP Servers</string>
     <string name="settings_skills">Skills</string>
     <string name="settings_container">Container &amp; Images</string>
+    <string name="settings_external_runtimes">External runtimes</string>
     <string name="settings_log_no_files">No log files yet</string>
     <string name="settings_log_read_failed">Failed to read log: %1$s</string>
     <string name="settings_models_fetch_failed">Fetch failed</string>
