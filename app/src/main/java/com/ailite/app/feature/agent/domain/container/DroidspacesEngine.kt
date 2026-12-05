@@ -100,30 +100,39 @@ class DroidspacesEngine @Inject constructor(
     }
 
     /** 列出所有已安装容器（含已停止）：扫 workspace 目录 + `--json show` 补运行态。 */
+        /** 列出所有已安装容器（含已停止）。 */
     fun listContainers(): List<ContainerEntry> {
-        val dir = File("/data/local/Droidspaces/Containers")
-        val onDisk = (dir.listFiles() ?: emptyArray())
-            .filter { it.isDirectory }
-            .mapNotNull { d ->
-                val cfg = File(d, "container.config")
-                if (!cfg.exists()) return@mapNotNull null
-                val map = runCatching {
-                    cfg.readLines()
-                        .filter { '=' in it && !it.trimStart().startsWith("#") }
-                        .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
-                }.getOrNull() ?: return@mapNotNull null
+        // /data/local 对应用进程不可读，必须借 root 读 container.config；
+        // 直接用 File.listFiles() 会拿到 null，表现为容器列表永远为空。
+        val script = "for f in /data/local/Droidspaces/Containers/*/container.config; do " +
+            "[ -f \"\$f\" ] || continue; echo \"@@FILE:\$f\"; cat \"\$f\"; done"
+        val raw = runSu(script, PROBE_TIMEOUT_MS).orEmpty()
+
+        val onDisk = raw.split("@@FILE:")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .mapNotNull { block ->
+                val lines = block.lineSequence().toList()
+                val filePath = lines.firstOrNull()?.trim() ?: return@mapNotNull null
+                val dirName = filePath.substringBeforeLast('/').substringAfterLast('/')
+                val map = lines.drop(1)
+                    .filter { '=' in it && !it.trimStart().startsWith("#") }
+                    .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+                if (map.isEmpty()) return@mapNotNull null
                 ContainerEntry(
-                    name = map["name"] ?: d.name,
+                    name = map["name"] ?: dirName,
                     rootfsPath = map["rootfs_path"].orEmpty(),
-                    hostname = map["hostname"] ?: d.name,
+                    hostname = map["hostname"] ?: dirName,
                     running = false,
                     osName = "",
                     pid = 0
                 )
             }
+            .distinctBy { it.name }
 
         val runningJson = runSu("$BIN --json show", PROBE_TIMEOUT_MS).orEmpty()
-        val running = Regex("\\{[^{}]*\"name\"\\s*:\\s*\"([^\"]+)\"[^{}]*\\}").findAll(runningJson)
+        val running = Regex("\\{[^{}]*\"name\"\\s*:\\s*\"([^\"]+)\"[^{}]*\\}")
+            .findAll(runningJson)
             .mapNotNull { m ->
                 val block = m.value
                 val name = m.groupValues[1]
@@ -138,6 +147,7 @@ class DroidspacesEngine @Inject constructor(
             if (r != null) e.copy(running = true, pid = r.first, osName = r.second) else e
         }.sortedBy { it.name }
     }
+
 
     // ── CommandEngine ──────────────────────────────────────────────────
 
