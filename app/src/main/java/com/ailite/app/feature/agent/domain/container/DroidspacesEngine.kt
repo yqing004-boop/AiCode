@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.launch
 
 /**
  * Droidspaces 容器执行后端（真内核级：namespace + pivot_root + 独立 init）。
@@ -55,6 +56,22 @@ class DroidspacesEngine @Inject constructor(
 
     private val _initProgress = MutableStateFlow<ContainerInitState>(ContainerInitState.Idle)
     override val initProgress: StateFlow<ContainerInitState> = _initProgress.asStateFlow()
+
+    /**
+     * 容器名的内存缓存。
+     *
+     * [CommandEngine.isProvisioned] 是同步方法，若在里面 runBlocking 读 DataStore，
+     * 而调用方在 UI 线程，DataStore 首次初始化（IO 线程）与之互等会永久阻塞——
+     * 表现为切到本后端后新会话一直转圈。故只用 IO 协程持续收集，同步方法读缓存。
+     */
+    @Volatile
+    private var cachedContainer: String = ""
+
+    init {
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            settings.droidspacesContainerFlow.collect { cachedContainer = it }
+        }
+    }
 
     // ── 探测 ────────────────────────────────────────────────────────────
 
@@ -219,9 +236,7 @@ class DroidspacesEngine @Inject constructor(
 
     override fun isContainerInstalled(): Boolean = isBinaryPresent()
 
-    override fun isProvisioned(): Boolean = isBinaryPresent() && runCatching {
-        kotlinx.coroutines.runBlocking { settings.droidspacesContainer() }.isNotBlank()
-    }.getOrDefault(false)
+    override fun isProvisioned(): Boolean = isBinaryPresent() && cachedContainer.isNotBlank()
 
     override fun defaultShell(): String = "/bin/bash"
 
