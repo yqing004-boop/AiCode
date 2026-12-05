@@ -1,0 +1,39 @@
+name: Apply import path fix
+
+on:
+  push:
+    paths:
+      - 'scripts/fix-import-path.py'
+      - '.github/workflows/apply-import-path.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: "!contains(github.event.head_commit.message, 'path-bot')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Apply import path fix
+        run: python3 scripts/fix-import-path.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "path-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "fix(container): channelFlow import 路径 [path-bot]"
+          git push origin HEAD:${{ github.ref_name }}
