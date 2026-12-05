@@ -50,6 +50,16 @@ class ChrootEngine @Inject constructor(
     private val _initProgress = MutableStateFlow<ContainerInitState>(ContainerInitState.Idle)
     override val initProgress: StateFlow<ContainerInitState> = _initProgress.asStateFlow()
 
+    /** rootfs 路径的内存缓存，理由同 [DroidspacesEngine.cachedContainer]：同步方法不可 runBlocking。 */
+    @Volatile
+    private var cachedRootfs: String = ""
+
+    init {
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            settings.chrootRootfsFlow.collect { cachedRootfs = it }
+        }
+    }
+
     /** 运行器脚本：由本应用写入私有目录，root 通过 su 执行。 */
     private val runnerScript: File
         get() = File(context.filesDir, RUNNER_NAME).apply { if (!exists()) writeRunner() }
@@ -217,9 +227,7 @@ class ChrootEngine @Inject constructor(
         return runCommandSyncWithExit(command, projectPath, timeoutMs)
     }
 
-    override fun isContainerInstalled(): Boolean =
-        runCatching { kotlinx.coroutines.runBlocking { settings.chrootRootfs() } }
-            .getOrNull()?.let { isRootfsReady(it) } ?: false
+    override fun isContainerInstalled(): Boolean = isRootfsReady(cachedRootfs)
 
     override fun isProvisioned(): Boolean = isContainerInstalled()
 
