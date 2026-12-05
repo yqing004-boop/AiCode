@@ -1,0 +1,39 @@
+name: Apply blocking hotfix
+
+on:
+  push:
+    paths:
+      - 'scripts/hotfix-blocking.py'
+      - '.github/workflows/apply-hotfix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: "!contains(github.event.head_commit.message, 'hotfix-bot')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Apply hotfix
+        run: python3 scripts/hotfix-blocking.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "hotfix-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "fix(container): 同步方法改读内存缓存 [hotfix-bot]"
+          git push origin HEAD:${{ github.ref_name }}
