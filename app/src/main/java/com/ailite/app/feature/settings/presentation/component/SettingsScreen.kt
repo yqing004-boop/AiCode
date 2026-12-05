@@ -210,6 +210,7 @@ internal enum class SettingsSection(@param:StringRes val titleRes: Int) {
     PluginPage(R.string.settings_plugin_page_title),
     Container(R.string.settings_container),
     ContainerDownloads(R.string.container_download_image),
+    ExternalRuntimes(R.string.settings_external_runtimes),
     Proxy(R.string.proxy_title),
     Log(R.string.settings_log),
     Permissions(R.string.settings_permissions),
@@ -1032,6 +1033,14 @@ fun SettingsScreen(
                             }
                         }
                         SettingsSection.Container -> {
+                            IconButton(onClick = { section = SettingsSection.ExternalRuntimes }) {
+                                Icon(
+                                    FeatherIcons.Cpu,
+                                    contentDescription = stringResource(R.string.settings_external_runtimes),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                             IconButton(onClick = { showContainerAnnouncement = true }) {
                                 Icon(
                                     FeatherIcons.Info,
@@ -1616,6 +1625,11 @@ fun SettingsScreen(
                             selectedSubAgent = selectedSubAgent?.copy(disabled = !enabled)
                         }
                     )
+                }
+                SettingsSection.ExternalRuntimes -> {
+                    val externalRuntimeVm: com.ailite.app.feature.settings.presentation.ExternalRuntimeViewModel =
+                        androidx.hilt.navigation.compose.hiltViewModel()
+                    ExternalRuntimeSection(externalRuntimeVm)
                 }
                 SettingsSection.Container -> ContainerSection(
                     profiles = containerProfiles,
